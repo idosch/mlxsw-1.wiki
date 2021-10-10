@@ -88,7 +88,7 @@ and benefit from the underlying hardware.
 | [5.11](5.11-Release-notes) | Nexthop objects support, Q-in-Q, Q-in-VNI                                                                                  |
 | [5.12](5.12-Release-notes) | Route offload notifications, ethtool lanes support                                                                         |
 | [5.13](5.13-Release-notes) | Egress and flow-based sampling with extra metadata, Resilient next-hop groups                                              |
-| 5.14                       | Inner layer 3 and custom multi-path hash policies                                                                          |
+| 5.14                       | Inner layer 3 and custom multi-path hash policies, transceiver module EEPROM full read access                              |
 | 5.16                       | GRE6 for Spectrum-2 and above                                                                                              |
 
 Reporting Issues
