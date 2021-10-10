@@ -18,6 +18,7 @@
     1. [Splitting](#splitting)
     1. [Unsplitting](#unsplitting)
 1. [Transceiver Module Information](#transceiver-module-information)
+1. [Transceiver Module Reset](#transceiver-module-reset)
 1. [Further Resources](#further-resources)
 
 Features by Version
@@ -29,6 +30,7 @@ Features by Version
 | **5.9**        | Link down reason                                            |
 | **5.12**       | ethtool lanes support                                       |
 | **5.14**       | Transceiver module EEPROM full read access                  |
+| **5.16**       | Transceiver module reset                                    |
 
 Port Identification
 -------------------
@@ -923,6 +925,54 @@ $ ethtool -m swp11
 	Laser rx power low warning threshold      : 0.1288 mW / -8.90 dBm
 ```
 
+Transceiver Module Reset
+------------------------
+
+Transceiver modules can be reset either via a dedicated hardware signal
+or by setting a bit in their EEPROM. This is useful in order to allow a
+module to transition out of a fault. For example, section 6.3.2.13 in
+[CMIS 5.0][13] states: "Except for a power cycle, the only exit path
+from the ModuleFault state is to perform a module reset by taking an
+action that causes the ResetS transition signal to become TRUE (see
+Table 6-11)".
+
+Transceiver module reset can be performed using `ethtool`. For example:
+
+```
+$ ethtool --reset swp11 phy
+ETHTOOL_RESET 0x40
+Components reset:     0x40
+```
+
+Reset will fail if the port is administratively up:
+
+```
+$ ip link set dev swp11 up
+$ ethtool --reset swp11 phy
+ETHTOOL_RESET 0x40
+Cannot issue ETHTOOL_RESET: Invalid argument
+```
+
+If multiple ports are using the same module (split), the `phy-shared`
+flag needs to be used as the reset will affect all the ports using the
+module:
+
+```
+$ ethtool --reset swp11s0 phy-shared
+ETHTOOL_RESET 0x400000
+Components reset:     0x400000
+```
+
+Similarly, reset will fail if any of the split ports are
+administratively up:
+
+```
+$ ip link set dev swp11s0 up
+$ ethtool --reset swp11s0 phy-shared
+ETHTOOL_RESET 0x400000
+Cannot issue ETHTOOL_RESET: Invalid argument
+```
+
 Further Resources
 -----------------
 
@@ -949,3 +999,4 @@ Further Resources
 [10]: https://docs.mellanox.com/display/SS
 [11]: https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=7dc85b599ae17fb705ffae1b7321ace4b3056aeb
 [12]: https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=c3dcb4b6c41965648769ca47060f6abe8dee8a37
+[13]: http://www.qsfp-dd.com/wp-content/uploads/2021/05/CMIS5p0.pdf
