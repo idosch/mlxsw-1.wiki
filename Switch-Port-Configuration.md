@@ -19,6 +19,7 @@
     1. [Unsplitting](#unsplitting)
 1. [Transceiver Module Information](#transceiver-module-information)
 1. [Transceiver Module Reset](#transceiver-module-reset)
+1. [Transceiver Module Power Mode Policy](#transceiver-module-power-mode-policy)
 1. [Further Resources](#further-resources)
 
 Features by Version
@@ -30,7 +31,7 @@ Features by Version
 | **5.9**        | Link down reason                                            |
 | **5.12**       | ethtool lanes support                                       |
 | **5.14**       | Transceiver module EEPROM full read access                  |
-| **5.16**       | Transceiver module reset                                    |
+| **5.16**       | Transceiver module reset and power-mode policy              |
 
 Port Identification
 -------------------
@@ -973,6 +974,64 @@ ETHTOOL_RESET 0x400000
 Cannot issue ETHTOOL_RESET: Invalid argument
 ```
 
+Transceiver Module Power Mode Policy
+------------------------------------
+
+Active optical cable (AOC) transceiver modules can operate in either low
+or high power mode. In low power mode, the power consumption of the
+module is reduced to the minimum, the management interface towards the
+host is available, but the data path is decativated. In high power mode,
+the module is fully operational and its power consumption is according
+to its advertised maximum.
+
+By default, the Spectrum firmware will try to transition modules to high
+power mode upon plug-in event, as can be seen in the following `ethtool`
+output:
+
+```
+$ ethtool --show-module swp11
+Module parameters for swp11:
+power-mode-policy high
+power-mode high
+```
+
+Alternatively, the power mode policy can be changed to `auto`. In this
+power mode policy, the module is transitioned by the host to high power
+mode when the first port using it is put administratively up and to low
+power mode when the last port using it is put administratively down. For
+example:
+
+```
+$ ethtool --set-module swp11 power-mode-policy auto
+$ ethtool --show-module swp11
+Module parameters for swp11:
+power-mode-policy auto
+power-mode low
+```
+
+This is useful when user space wishes to limit the power consumption of
+the module when not in use and to reduce its temperature. For example,
+temperature in high power mode:
+
+```
+$ ethtool -m swp11
+...
+        Module temperature                        : 57.60 degrees C / 135.68 degrees F
+```
+
+Temperature in low power mode:
+
+```
+$ ethtool -m swp11
+...
+        Module temperature                        : 39.89 degrees C / 103.81 degrees F
+```
+
+The trade-off is that link-up times will increase, as the transition
+from low power mode to high power mode takes a few seconds.
+
+See more info in these [commit][14] [messages][15].
+
 Further Resources
 -----------------
 
@@ -1000,3 +1059,5 @@ Further Resources
 [11]: https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=7dc85b599ae17fb705ffae1b7321ace4b3056aeb
 [12]: https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=c3dcb4b6c41965648769ca47060f6abe8dee8a37
 [13]: http://www.qsfp-dd.com/wp-content/uploads/2021/05/CMIS5p0.pdf
+[14]: https://git.kernel.org/pub/scm/linux/kernel/git/netdev/net-next.git/commit/?id=353407d917b2d87cd8104a0453d012439c6ca4be
+[15]: https://git.kernel.org/pub/scm/linux/kernel/git/netdev/net-next.git/commit/?id=0455dc50bccab9286662f847f560cde6a648802d
